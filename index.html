@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday Tanisha!</title>
+    <!-- Tailwind CSS for utility classes -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Basic reset and font */
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh; /* Ensure body takes full viewport height */
+        }
+        /* Full screen overlay for initial screen and loading */
+        .full-screen-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            z-index: 100; /* On top of everything */
+            transition: opacity 1s ease-out;
+        }
+        /* Initial screen specific styles */
+        #initial-screen {
+            background-color: #6A5ACD; /* Slate Blue - a calming, magical color */
+            font-size: 2rem;
+            text-align: center;
+        }
+        #initial-screen button {
+            background-color: #FFD700; /* Gold - for a magical touch */
+            color: #6A5ACD; /* Text color matching background */
+            padding: 1.2rem 2.5rem;
+            border-radius: 9999px; /* Fully rounded */
+            font-size: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+            transition: transform 0.3s ease-in-out, background-color 0.3s ease-in-out;
+            margin-top: 30px;
+            letter-spacing: 2px;
+        }
+        #initial-screen button:hover {
+            transform: translateY(-8px) scale(1.08);
+            background-color: #FFC107; /* Slightly darker gold on hover */
+        }
+        /* Loading screen specific styles */
+        #loading-screen {
+            background-color: #000;
+            font-size: 2rem;
+            display: none; /* Hidden by default */
+        }
+        /* Canvas for the starry night animation */
+        #birthdayCanvas {
+            display: block;
+            background-color: #000; /* Black background for stars */
+            position: absolute; /* Position over the body */
+            top: 0;
+            left: 0;
+            z-index: 1; /* Below overlays */
+        }
+        /* Overlay for the main text message */
+        #message-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none; /* Allows mouse events to pass through to canvas */
+            color: white;
+            text-shadow: 2px 2px 8px rgba(0,0,0,0.8);
+            z-index: 10;
+            opacity: 0; /* Initially hidden */
+            transition: opacity 2.5s ease-in-out; /* Smoother fade-in for the whole overlay */
+        }
+        #main-message {
+            font-size: 3.5rem; /* Larger for main title */
+            font-weight: bold;
+            letter-spacing: 5px;
+            margin-bottom: 20px;
+            text-align: center;
+            opacity: 0; /* Controlled by JS animation */
+            transform: translateY(-20px);
+            /* Neon Glow for Main Message */
+            color: #00FFFF; /* Neon Cyan */
+            text-shadow: 0 0 10px #00FFFF, 0 0 20px #00FFFF, 0 0 30px #00FFFF, 0 0 40px #00FFFF, 0 0 70px #00FFFF;
+            transition: opacity 1.5s ease-out, transform 1.5s ease-out; /* Longer, smoother transition */
+        }
+        #sub-message {
+            font-size: 1.8rem;
+            text-align: center;
+            padding: 0 40px;
+            line-height: 1.6;
+            opacity: 0; /* Controlled by JS animation */
+            transform: translateY(20px);
+            /* Neon Glow for Sub Message */
+            color: #FF00FF; /* Neon Magenta */
+            text-shadow: 0 0 8px #FF00FF, 0 0 15px #FF00FF, 0 0 25px #FF00FF;
+            transition: opacity 1.5s ease-out, transform 1.5s ease-out; /* Longer, smoother transition */
+            max-width: 800px; /* Limit width for readability */
+        }
+
+        /* Animation for message reveal */
+        .message-fade-in {
+            opacity: 1 !important;
+            transform: translateY(0) !important;
+        }
+
+        /* Styling for the audio controls */
+        #audio-controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 20; /* Above everything else */
+            background-color: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            padding: 5px;
+            display: none; /* Hidden initially, shown after button click */
+        }
+    </style>
+</head>
+<body>
+    <!-- Initial screen with the "Surprise Here!" button -->
+    <div id="initial-screen" class="full-screen-overlay">
+        <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold mb-8">A Special Surprise Awaits!</h1>
+        <button id="surpriseButton">Surprise Here!</button>
+    </div>
+
+    <!-- Loading screen displayed briefly after button click -->
+    <div id="loading-screen" class="full-screen-overlay">Summoning the stars...</div>
+
+    <!-- Canvas for the starry night animation -->
+    <canvas id="birthdayCanvas"></canvas>
+
+    <!-- Overlay for the main text message -->
+    <div id="message-overlay">
+        <div id="main-message"></div>
+        <div id="sub-message"></div>
+    </div>
+
+    <!-- Audio element for background music -->
+    <audio id="backgroundMusic" autoplay loop controls style="display: none;"></audio>
+    <!-- Custom audio controls -->
+    <div id="audio-controls">
+        <button id="playPauseButton" class="text-white text-2xl px-2 py-1 rounded-full bg-gray-700 hover:bg-gray-600 transition-colors">
+            &#9658; <!-- Play icon -->
+        </button>
+        <button id="muteUnmuteButton" class="text-white text-2xl px-2 py-1 rounded-full bg-gray-700 hover:bg-gray-600 transition-colors ml-2">
+            &#128266; <!-- Speaker icon -->
+        </button>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Get references to DOM elements
+            const initialScreen = document.getElementById('initial-screen');
+            const surpriseButton = document.getElementById('surpriseButton');
+            const loadingScreen = document.getElementById('loading-screen');
+            const messageOverlay = document.getElementById('message-overlay');
+            const mainMessageDiv = document.getElementById('main-message');
+            const subMessageDiv = document.getElementById('sub-message');
+            const canvas = document.getElementById('birthdayCanvas');
+            const ctx = canvas.getContext('2d');
+            const backgroundMusic = document.getElementById('backgroundMusic');
+            const audioControlsDiv = document.getElementById('audio-controls');
+            const playPauseButton = document.getElementById('playPauseButton');
+            const muteUnmuteButton = document.getElementById('muteUnmuteButton');
+
+            // --- IMPORTANT: Replace this with the public URL of your song file ---
+            // Example: backgroundMusic.src = 'https://your-domain.com/path/to/your-song.mp3';
+            backgroundMusic.src = './birthday.mp3'; // Leave empty or add your song URL here!
+
+            let stars = [];
+            let particles = []; // Existing sparkling particles
+            let confettiParticles = []; // New array for confetti
+            let animationFrameId; // To store the requestAnimationFrame ID
+            let confettiIntervalId; // To store the interval ID for continuous confetti
+            let mainMessageText = "Happy Birthday Tanisha!";
+            let subMessageText = "Wishing you a life filled with joy, wonder, and endless adventures. May your special day be as bright and beautiful as the stars above and you!";
+
+            // Set canvas size to fill the window
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+
+            // Initialize stars for the background
+            function initStars() {
+                stars = [];
+                for (let i = 0; i < 300; i++) {
+                    stars.push({
+                        x: Math.random() * canvas.width,
+                        y: Math.random() * canvas.height,
+                        radius: Math.random() * 1.5 + 0.5,
+                        alpha: Math.random(),
+                        velocity: Math.random() * 0.05 + 0.01 // For twinkling effect
+                    });
+                }
+            }
+
+            // Particle class for sparkling effects (existing)
+            class Particle {
+                constructor(x, y, color) {
+                    this.x = x;
+                    this.y = y;
+                    this.radius = Math.random() * 2 + 1;
+                    this.color = color;
+                    this.velocity = {
+                        x: (Math.random() - 0.5) * 4,
+                        y: (Math.random() - 0.5) * 4
+                    };
+                    this.alpha = 1;
+                    this.friction = 0.95;
+                }
+
+                draw() {
+                    ctx.save();
+                    ctx.globalAlpha = this.alpha;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2, false);
+                    ctx.fillStyle = this.color;
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                update() {
+                    this.velocity.x *= this.friction;
+                    this.velocity.y *= this.friction;
+                    this.x += this.velocity.x;
+                    this.y += this.velocity.y;
+                    this.alpha -= 0.02; // Fade out
+                    if (this.alpha < 0) this.alpha = 0;
+                }
+            }
+
+            // ConfettiParticle class for falling celebration elements - MODIFIED FOR UPWARD BURST & SLOW MOTION
+            class ConfettiParticle {
+                constructor(x, y, type) {
+                    this.x = x;
+                    this.y = y;
+                    this.type = type; // 'circle' or 'square'
+                    this.size = Math.random() * 8 + 4; // Size of confetti piece
+                    this.color = `hsl(${Math.random() * 360}, 100%, 70%)`; // Random vibrant color
+                    this.velocity = {
+                        x: (Math.random() - 0.5) * 4, // Initial horizontal burst (reduced for slower motion)
+                        y: -(Math.random() * 10 + 10) // Initial UPWARD burst velocity
+                    };
+                    this.gravity = 0.05; // Reduced gravity for slow motion
+                    this.alpha = 1;
+                    this.rotation = Math.random() * Math.PI * 2; // Initial rotation
+                    this.rotationSpeed = (Math.random() - 0.5) * 0.05; // Reduced rotation speed
+                    this.friction = 0.99; // Increased friction for slower movement
+                }
+
+                draw() {
+                    ctx.save();
+                    ctx.globalAlpha = this.alpha;
+                    ctx.translate(this.x, this.y);
+                    ctx.rotate(this.rotation);
+                    ctx.fillStyle = this.color;
+
+                    if (this.type === 'circle') {
+                        ctx.beginPath();
+                        ctx.arc(0, 0, this.size / 2, 0, Math.PI * 2, false);
+                        ctx.fill();
+                    } else { // 'square'
+                        ctx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size);
+                    }
+                    ctx.restore();
+                }
+
+                update() {
+                    this.velocity.x *= this.friction;
+                    this.velocity.y *= this.friction;
+                    this.velocity.y += this.gravity; // Apply gravity (pulls down slowly)
+                    this.x += this.velocity.x;
+                    this.y += this.velocity.y;
+                    this.rotation += this.rotationSpeed;
+                    this.alpha -= 0.002; // Fade out very slowly for longer visibility
+                    if (this.alpha < 0) this.alpha = 0;
+                }
+            }
+
+            // Function to create particles at a given position (existing)
+            function createParticles(x, y, count, color) {
+                for (let i = 0; i < count; i++) {
+                    particles.push(new Particle(x, y, color));
+                }
+            }
+
+            // Function to start the confetti burst - MODIFIED FOR UPWARD BURST
+            function startConfetti() {
+                const confettiCount = 50; // Number of confetti pieces per burst
+                const startY = canvas.height + 20; // Start slightly below the canvas bottom
+                const startX = canvas.width / 2; // Burst from the center bottom
+                const spread = canvas.width * 0.4; // How wide the initial burst is
+
+                for (let i = 0; i < confettiCount; i++) {
+                    const x = startX + (Math.random() - 0.5) * spread; // Spread horizontally
+                    const type = Math.random() > 0.5 ? 'circle' : 'square'; // Randomly choose shape
+                    confettiParticles.push(new ConfettiParticle(x, startY, type));
+                }
+                console.log('Confetti burst from below!'); // Debugging log
+            }
+
+            // Animation loop for the starry night and confetti
+            function animateCanvas() {
+                animationFrameId = requestAnimationFrame(animateCanvas);
+                ctx.clearRect(0, 0, canvas.width, canvas.height); // Clear canvas
+
+                // Draw stars
+                stars.forEach(star => {
+                    star.alpha += star.velocity;
+                    if (star.alpha > 1 || star.alpha < 0) {
+                        star.velocity *= -1; // Reverse direction for twinkling
+                    }
+                    ctx.globalAlpha = star.alpha;
+                    ctx.beginPath();
+                    ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2, false);
+                    ctx.fillStyle = 'white';
+                    ctx.fill();
+                });
+
+                // Update and draw sparkling particles
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    particles[i].update();
+                    particles[i].draw();
+                    if (particles[i].alpha <= 0.05) {
+                        particles.splice(i, 1); // Remove faded particles
+                    }
+                }
+
+                // Update and draw confetti particles
+                for (let i = confettiParticles.length - 1; i >= 0; i--) {
+                    confettiParticles[i].update();
+                    confettiParticles[i].draw();
+                    // Remove confetti when it goes off screen or fades out
+                    if (confettiParticles[i].y > canvas.height + confettiParticles[i].size || confettiParticles[i].alpha <= 0.05) {
+                        confettiParticles.splice(i, 1);
+                    }
+                }
+            }
+
+            // Function to animate text appearance
+            function animateTextReveal() {
+                // Set the full text content immediately to prevent shaking
+                mainMessageDiv.textContent = mainMessageText;
+                subMessageDiv.textContent = subMessageText;
+
+                // Animate main message
+                setTimeout(() => {
+                    mainMessageDiv.classList.add('message-fade-in');
+                }, 500); // Small delay to ensure text is rendered before transition
+
+                // Animate sub message after a longer delay
+                setTimeout(() => {
+                    subMessageDiv.classList.add('message-fade-in');
+                    // Trigger continuous confetti after sub-message has fully transitioned in
+                    setTimeout(() => {
+                        startConfetti(); // Initial burst
+                        confettiIntervalId = setInterval(startConfetti, 3000); // New burst every 3 seconds
+                    }, 1500); // Delay before first confetti burst starts
+                }, 2500); // Increased delay for the sub-message to appear after main message
+            }
+
+            // Event listener for the surprise button
+            surpriseButton.addEventListener('click', () => {
+                console.log('Surprise button clicked!');
+
+                initialScreen.style.opacity = 0;
+                setTimeout(() => {
+                    initialScreen.style.display = 'none';
+
+                    loadingScreen.style.display = 'flex';
+                    loadingScreen.style.opacity = 1;
+
+                    resizeCanvas();
+                    initStars();
+                    animateCanvas();
+
+                    // Attempt to play music
+                    if (backgroundMusic.src) {
+                        backgroundMusic.play().catch(error => {
+                            console.error("Autoplay prevented or failed:", error);
+                            // Show a message or a play button if autoplay is blocked
+                            // For simplicity, we'll just log the error.
+                        });
+                    }
+
+                    setTimeout(() => {
+                        loadingScreen.style.opacity = 0;
+                        setTimeout(() => { loadingScreen.style.display = 'none'; }, 1000);
+
+                        messageOverlay.style.opacity = 1;
+                        animateTextReveal();
+                        audioControlsDiv.style.display = 'flex'; // Show audio controls
+                    }, 2000);
+                }, 1000);
+            });
+
+            // Audio control event listeners
+            playPauseButton.addEventListener('click', () => {
+                if (backgroundMusic.paused) {
+                    backgroundMusic.play();
+                    playPauseButton.innerHTML = '&#10074;&#10074;'; // Pause icon
+                } else {
+                    backgroundMusic.pause();
+                    playPauseButton.innerHTML = '&#9658;'; // Play icon
+                }
+            });
+
+            muteUnmuteButton.addEventListener('click', () => {
+                backgroundMusic.muted = !backgroundMusic.muted;
+                muteUnmuteButton.innerHTML = backgroundMusic.muted ? '&#128264;' : '&#128266;'; // Muted/Unmuted speaker icon
+            });
+
+
+            // Handle window resize
+            window.addEventListener('resize', () => {
+                resizeCanvas();
+                initStars();
+                // Clear existing confetti and interval on resize to prevent issues
+                confettiParticles = [];
+                if (confettiIntervalId) {
+                    clearInterval(confettiIntervalId);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
